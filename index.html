@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shift Generator</title>
+  <style>
+    :root {
+      --bg: #120f14;
+      --panel: rgba(255, 255, 255, 0.08);
+      --panel-strong: rgba(255, 255, 255, 0.13);
+      --text: #fff7f0;
+      --muted: #c9b8ad;
+      --gold: #d8a85f;
+      --gold-soft: rgba(216, 168, 95, 0.25);
+      --rose: #d87093;
+      --green: #5fc28d;
+      --danger: #ff6b6b;
+      --line: rgba(255, 255, 255, 0.14);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(216, 168, 95, 0.18), transparent 35%),
+        radial-gradient(circle at top right, rgba(216, 112, 147, 0.14), transparent 30%),
+        linear-gradient(135deg, #120f14, #20151d 55%, #120f14);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 36px 18px 18px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 48px);
+      letter-spacing: 1px;
+    }
+
+    header p {
+      margin: 0 auto;
+      max-width: 850px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .app {
+      width: min(1400px, calc(100% - 28px));
+      margin: 20px auto 60px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .card-header h2,
+    .card-header h3 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .card-body { padding: 20px; }
+
+    label {
+      display: block;
+      margin: 14px 0 7px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--text);
+      padding: 12px 13px;
+      border-radius: 14px;
+      outline: none;
+      font-size: 15px;
+    }
+
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 4px var(--gold-soft);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .checks {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 9px;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .check input { width: auto; }
+
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-weight: bold;
+      color: #160f10;
+      background: linear-gradient(135deg, #f3d08a, var(--gold));
+      box-shadow: 0 10px 24px rgba(216, 168, 95, 0.22);
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+
+    .btn-danger {
+      background: rgba(255, 107, 107, 0.16);
+      color: #ffdada;
+      border: 1px solid rgba(255, 107, 107, 0.38);
+      box-shadow: none;
+    }
+
+    .btn-whatsapp {
+      background: linear-gradient(135deg, #72e3a2, #25d366);
+      color: #052211;
+    }
+
+    .staff-list {
+      display: grid;
+      gap: 10px;
+      max-height: 360px;
+      overflow: auto;
+      padding-right: 5px;
+    }
+
+    .staff-item {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .staff-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .staff-name { font-weight: bold; font-size: 16px; }
+    .staff-meta { color: var(--muted); font-size: 13px; margin-top: 5px; line-height: 1.45; }
+
+    .tiny-btn {
+      padding: 8px 10px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .notice {
+      border: 1px solid rgba(216, 168, 95, 0.35);
+      background: rgba(216, 168, 95, 0.12);
+      color: #f9ddb0;
+      border-radius: 16px;
+      padding: 13px 15px;
+      margin-bottom: 16px;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .schedule-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .day-card {
+      border: 1px solid var(--line);
+      background: rgba(0, 0, 0, 0.16);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .day-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.07);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .day-title strong { font-size: 17px; }
+    .day-title span { color: var(--muted); font-size: 13px; }
+
+    .shift-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+
+    .shift-box {
+      padding: 14px;
+      min-height: 120px;
+    }
+
+    .shift-box:first-child { border-right: 1px solid var(--line); }
+
+    .shift-heading {
+      color: var(--gold);
+      font-weight: bold;
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .person-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      padding: 8px 10px;
+      margin: 7px 0;
+      font-size: 14px;
+    }
+
+    .remove-person {
+      background: rgba(255, 107, 107, 0.15);
+      color: #ffd6d6;
+      border: 1px solid rgba(255, 107, 107, 0.3);
+      box-shadow: none;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    .add-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-style: italic;
+      font-size: 14px;
+      padding: 8px 0;
+    }
+
+    .saved-box {
+      display: grid;
+      gap: 10px;
+      max-height: 220px;
+      overflow: auto;
+    }
+
+    .saved-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    @media (max-width: 1050px) {
+      .app { grid-template-columns: 1fr; }
+      .controls { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 650px) {
+      .row, .shift-columns, .controls { grid-template-columns: 1fr; }
+      .shift-box:first-child { border-right: 0; border-bottom: 1px solid var(--line); }
+      .checks { grid-template-columns: 1fr; }
+      button { width: 100%; }
+      .add-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Massage Venue Shift Generator</h1>
+    <p>Add unlimited staff, set full-time or part-time status, choose days they cannot work, mark Sunday availability, then generate a balanced weekly shift schedule at random.</p>
+  </header>
+
+  <main class="app">
+    <section class="card">
+      <div class="card-header">
+        <h2>Staff Setup</h2>
+      </div>
+      <div class="card-body">
+        <input type="hidden" id="editingStaffId" />
+
+        <label>Staff Name</label>
+        <input id="staffName" placeholder="Example: Cindy" />
+
+        <div class="row">
+          <div>
+            <label>Staff Type</label>
+            <select id="staffType">
+              <option value="Full Time">Full Time</option>
+              <option value="Part Time">Part Time</option>
+            </select>
+          </div>
+          <div>
+            <label>Preferred Week Pattern</label>
+            <select id="preferredShift">
+              <option value="Rotate">Rotate Weekly</option>
+              <option value="Morning">Mostly Morning</option>
+              <option value="Afternoon">Mostly Afternoon</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Days This Staff Member Cannot Work</label>
+        <div class="checks" id="cannotWorkChecks"></div>
+
+        <label>Sunday Agreement</label>
+        <select id="sundayAllowed">
+          <option value="yes">Can work Sundays</option>
+          <option value="no">Does not work Sundays</option>
+        </select>
+
+        <label>Notes / Special Agreement</label>
+        <textarea id="staffNotes" placeholder="Example: Cannot work Mondays due to agreement."></textarea>
+
+        <div class="btns">
+          <button onclick="saveStaff()">Save Staff Member</button>
+          <button class="btn-secondary" onclick="clearStaffForm()">Clear</button>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:22px 0;" />
+
+        <div class="staff-list" id="staffList"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Generate Weekly Shift</h2>
+      </div>
+      <div class="card-body">
+        <div class="controls">
+          <div>
+            <label>Week Start Date</label>
+            <input type="date" id="weekStart" />
+          </div>
+          <div>
+            <label>Week Pattern</label>
+            <select id="weekPattern">
+              <option value="A">Week A: Full-time morning first</option>
+              <option value="B">Week B: Full-time afternoon first</option>
+            </select>
+          </div>
+          <div>
+            <label>Weekday Staff Per Shift</label>
+            <input type="number" id="weekdayTarget" min="1" value="6" />
+          </div>
+          <div>
+            <label>Weekend/Sunday Staff</label>
+            <input type="number" id="weekendTarget" min="1" value="4" />
+          </div>
+        </div>
+
+        <div class="notice">
+          Tip: The generator tries to balance morning and afternoon shifts, respect unavailable days, use Sunday-approved staff only on Sundays, and keep full-time staff rotating between morning and late shift week by week.
+        </div>
+
+        <div class="btns">
+          <button onclick="generateSchedule()">Generate Random Shift</button>
+          <button class="btn-secondary" onclick="saveSchedule()">Save Shift</button>
+          <button class="btn-whatsapp" onclick="sendWhatsApp()">Send to WhatsApp</button>
+          <button class="btn-secondary" onclick="copyScheduleText()">Copy Shift Text</button>
+          <button class="btn-danger" onclick="clearCurrentSchedule()">Clear Current Shift</button>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:22px 0;" />
+
+        <div id="scheduleGrid" class="schedule-grid"></div>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:22px 0;" />
+
+        <h3>Saved Shifts</h3>
+        <div class="saved-box" id="savedSchedules"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const STORAGE_KEYS = {
+      staff: "massageShiftStaffV1",
+      current: "massageCurrentScheduleV1",
+      saved: "massageSavedSchedulesV1"
+    };
+
+    let staff = JSON.parse(localStorage.getItem(STORAGE_KEYS.staff) || "[]");
+    let currentSchedule = JSON.parse(localStorage.getItem(STORAGE_KEYS.current) || "null");
+    let savedSchedules = JSON.parse(localStorage.getItem(STORAGE_KEYS.saved) || "[]");
+
+    function init() {
+      buildCannotWorkChecks();
+      setDefaultWeekStart();
+      renderStaff();
+      renderSchedule();
+      renderSavedSchedules();
+    }
+
+    function buildCannotWorkChecks() {
+      const box = document.getElementById("cannotWorkChecks");
+      box.innerHTML = DAYS.map(day => `
+        <label class="check">
+          <input type="checkbox" value="${day}" /> ${day}
+        </label>
+      `).join("");
+    }
+
+    function setDefaultWeekStart() {
+      const input = document.getElementById("weekStart");
+      if (input.value) return;
+      const now = new Date();
+      const day = now.getDay();
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + diffToMonday);
+      input.value = monday.toISOString().slice(0, 10);
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2);
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEYS.staff, JSON.stringify(staff));
+      localStorage.setItem(STORAGE_KEYS.current, JSON.stringify(currentSchedule));
+      localStorage.setItem(STORAGE_KEYS.saved, JSON.stringify(savedSchedules));
+    }
+
+    function getCheckedUnavailableDays() {
+      return [...document.querySelectorAll("#cannotWorkChecks input:checked")].map(input => input.value);
+    }
+
+    function saveStaff() {
+      const name = document.getElementById("staffName").value.trim();
+      if (!name) {
+        alert("Please enter a staff name.");
+        return;
+      }
+
+      const editingId = document.getElementById("editingStaffId").value;
+      const data = {
+        id: editingId || uid(),
+        name,
+        type: document.getElementById("staffType").value,
+        preferredShift: document.getElementById("preferredShift").value,
+        cannotWork: getCheckedUnavailableDays(),
+        sundayAllowed: document.getElementById("sundayAllowed").value === "yes",
+        notes: document.getElementById("staffNotes").value.trim()
+      };
+
+      if (editingId) {
+        staff = staff.map(person => person.id === editingId ? data : person);
+      } else {
+        staff.push(data);
+      }
+
+      saveToStorage();
+      clearStaffForm();
+      renderStaff();
+    }
+
+    function editStaff(id) {
+      const person = staff.find(p => p.id === id);
+      if (!person) return;
+      document.getElementById("editingStaffId").value = person.id;
+      document.getElementById("staffName").value = person.name;
+      document.getElementById("staffType").value = person.type;
+      document.getElementById("preferredShift").value = person.preferredShift;
+      document.getElementById("sundayAllowed").value = person.sundayAllowed ? "yes" : "no";
+      document.getElementById("staffNotes").value = person.notes || "";
+
+      document.querySelectorAll("#cannotWorkChecks input").forEach(input => {
+        input.checked = person.cannotWork.includes(input.value);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function deleteStaff(id) {
+      if (!confirm("Delete this staff member?")) return;
+      staff = staff.filter(person => person.id !== id);
+      saveToStorage();
+      renderStaff();
+    }
+
+    function clearStaffForm() {
+      document.getElementById("editingStaffId").value = "";
+      document.getElementById("staffName").value = "";
+      document.getElementById("staffType").value = "Full Time";
+      document.getElementById("preferredShift").value = "Rotate";
+      document.getElementById("sundayAllowed").value = "yes";
+      document.getElementById("staffNotes").value = "";
+      document.querySelectorAll("#cannotWorkChecks input").forEach(input => input.checked = false);
+    }
+
+    function renderStaff() {
+      const list = document.getElementById("staffList");
+      if (!staff.length) {
+        list.innerHTML = `<div class="empty">No staff added yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = staff
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(person => `
+          <div class="staff-item">
+            <div class="staff-top">
+              <div>
+                <div class="staff-name">${escapeHtml(person.name)}</div>
+                <div class="staff-meta">
+                  ${person.type} • ${person.preferredShift}<br />
+                  Cannot work: ${person.cannotWork.length ? person.cannotWork.join(", ") : "None set"}<br />
+                  Sunday: ${person.sundayAllowed ? "Available" : "Not available"}
+                  ${person.notes ? `<br />Notes: ${escapeHtml(person.notes)}` : ""}
+                </div>
+              </div>
+              <div class="btns" style="margin-top:0;justify-content:flex-end;">
+                <button class="btn-secondary tiny-btn" onclick="editStaff('${person.id}')">Edit</button>
+                <button class="btn-danger tiny-btn" onclick="deleteStaff('${person.id}')">Delete</button>
+              </div>
+            </div>
+          </div>
+        `).join("");
+    }
+
+    function shuffle(array) {
+      return [...array].sort(() => Math.random() - 0.5);
+    }
+
+    function canWork(person, day) {
+      if (person.cannotWork.includes(day)) return false;
+      if (day === "Sunday" && !person.sundayAllowed) return false;
+      return true;
+    }
+
+    function getDateForDay(startDateString, dayIndex) {
+      const date = new Date(startDateString + "T00:00:00");
+      date.setDate(date.getDate() + dayIndex);
+      return date.toLocaleDateString("en-ZA", { weekday: "long", day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function generateSchedule() {
+      if (staff.length < 2) {
+        alert("Please add at least 2 staff members before generating a shift.");
+        return;
+      }
+
+      const weekStart = document.getElementById("weekStart").value;
+      const weekPattern = document.getElementById("weekPattern").value;
+      const weekdayTarget = Number(document.getElementById("weekdayTarget").value || 6);
+      const weekendTarget = Number(document.getElementById("weekendTarget").value || 4);
+
+      const schedule = {
+        id: uid(),
+        createdAt: new Date().toISOString(),
+        weekStart,
+        weekPattern,
+        days: []
+      };
+
+      const shiftCounts = {};
+      staff.forEach(person => {
+        shiftCounts[person.id] = { Morning: 0, Afternoon: 0, Sunday: 0, Total: 0 };
+      });
+
+      DAYS.forEach((day, index) => {
+        const isSunday = day === "Sunday";
+        const isWeekend = day === "Saturday" || day === "Sunday";
+        const target = isWeekend ? weekendTarget : weekdayTarget;
+
+        const available = shuffle(staff.filter(person => canWork(person, day)));
+        const sortedAvailable = available.sort((a, b) => shiftCounts[a.id].Total - shiftCounts[b.id].Total);
+
+        let morning = [];
+        let afternoon = [];
+
+        if (isSunday) {
+          morning = sortedAvailable.slice(0, target).map(p => p.id);
+        } else {
+          const fullTime = sortedAvailable.filter(p => p.type === "Full Time");
+          const partTime = sortedAvailable.filter(p => p.type === "Part Time");
+          const ordered = [...fullTime, ...partTime];
+
+          ordered.forEach(person => {
+            const fullTimeMorningWeek = weekPattern === "A";
+            let preferred = person.preferredShift;
+
+            if (preferred === "Rotate" && person.type === "Full Time") {
+              preferred = fullTimeMorningWeek ? "Morning" : "Afternoon";
+            }
+
+            const morningNeeds = morning.length < target;
+            const afternoonNeeds = afternoon.length < target;
+
+            if (preferred === "Morning" && morningNeeds) {
+              morning.push(person.id);
+            } else if (preferred === "Afternoon" && afternoonNeeds) {
+              afternoon.push(person.id);
+            } else if (morning.length <= afternoon.length && morningNeeds) {
+              morning.push(person.id);
+            } else if (afternoonNeeds) {
+              afternoon.push(person.id);
+            } else if (morningNeeds) {
+              morning.push(person.id);
+            }
+          });
+
+          morning = morning.slice(0, target);
+          afternoon = afternoon.slice(0, target);
+        }
+
+        [...morning, ...afternoon].forEach(id => {
+          if (!shiftCounts[id]) return;
+          shiftCounts[id].Total += 1;
+        });
+        morning.forEach(id => shiftCounts[id].Morning += 1);
+        afternoon.forEach(id => shiftCounts[id].Afternoon += 1);
+        if (isSunday) morning.forEach(id => shiftCounts[id].Sunday += 1);
+
+        schedule.days.push({
+          day,
+          date: getDateForDay(weekStart, index),
+          morningLabel: isSunday ? "Sunday Shift: 11:00 - 18:00" : "Morning Shift: 09:00 - 18:00",
+          afternoonLabel: isSunday ? "" : "Afternoon Shift: 14:00 - 22:00",
+          morning,
+          afternoon
+        });
+      });
+
+      currentSchedule = schedule;
+      saveToStorage();
+      renderSchedule();
+    }
+
+    function getStaffName(id) {
+      const person = staff.find(p => p.id === id);
+      return person ? person.name : "Unknown Staff";
+    }
+
+    function renderSchedule() {
+      const grid = document.getElementById("scheduleGrid");
+      if (!currentSchedule) {
+        grid.innerHTML = `<div class="empty">No shift generated yet.</div>`;
+        return;
+      }
+
+      grid.innerHTML = currentSchedule.days.map((day, dayIndex) => `
+        <div class="day-card">
+          <div class="day-title">
+            <strong>${day.day}</strong>
+            <span>${day.date}</span>
+          </div>
+          <div class="shift-columns">
+            ${renderShiftBox(dayIndex, "morning", day.morningLabel, day.morning)}
+            ${day.afternoonLabel ? renderShiftBox(dayIndex, "afternoon", day.afternoonLabel, day.afternoon) : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderShiftBox(dayIndex, shiftKey, label, peopleIds) {
+      const options = staff.map(person => `<option value="${person.id}">${escapeHtml(person.name)}</option>`).join("");
+      return `
+        <div class="shift-box">
+          <div class="shift-heading">
+            <span>${label}</span>
+            <span>${peopleIds.length} staff</span>
+          </div>
+          ${peopleIds.length ? peopleIds.map(id => `
+            <div class="person-pill">
+              <span>${escapeHtml(getStaffName(id))}</span>
+              <button class="remove-person" onclick="removeFromShift(${dayIndex}, '${shiftKey}', '${id}')">Remove</button>
+            </div>
+          `).join("") : `<div class="empty">No staff assigned.</div>`}
+          <div class="add-row">
+            <select id="add-${dayIndex}-${shiftKey}">
+              <option value="">Add staff...</option>
+              ${options}
+            </select>
+            <button class="btn-secondary tiny-btn" onclick="addToShift(${dayIndex}, '${shiftKey}')">Add</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function addToShift(dayIndex, shiftKey) {
+      const select = document.getElementById(`add-${dayIndex}-${shiftKey}`);
+      const id = select.value;
+      if (!id) return;
+      const list = currentSchedule.days[dayIndex][shiftKey];
+      if (!list.includes(id)) list.push(id);
+      saveToStorage();
+      renderSchedule();
+    }
+
+    function removeFromShift(dayIndex, shiftKey, id) {
+      currentSchedule.days[dayIndex][shiftKey] = currentSchedule.days[dayIndex][shiftKey].filter(personId => personId !== id);
+      saveToStorage();
+      renderSchedule();
+    }
+
+    function saveSchedule() {
+      if (!currentSchedule) {
+        alert("Generate a shift first.");
+        return;
+      }
+      const savedCopy = JSON.parse(JSON.stringify(currentSchedule));
+      savedCopy.savedAt = new Date().toISOString();
+      savedSchedules.unshift(savedCopy);
+      saveToStorage();
+      renderSavedSchedules();
+      alert("Shift saved successfully.");
+    }
+
+    function loadSavedSchedule(id) {
+      const saved = savedSchedules.find(item => item.id === id);
+      if (!saved) return;
+      currentSchedule = JSON.parse(JSON.stringify(saved));
+      saveToStorage();
+      renderSchedule();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function deleteSavedSchedule(id) {
+      if (!confirm("Delete this saved shift?")) return;
+      savedSchedules = savedSchedules.filter(item => item.id !== id);
+      saveToStorage();
+      renderSavedSchedules();
+    }
+
+    function renderSavedSchedules() {
+      const box = document.getElementById("savedSchedules");
+      if (!savedSchedules.length) {
+        box.innerHTML = `<div class="empty">No saved shifts yet.</div>`;
+        return;
+      }
+      box.innerHTML = savedSchedules.map(item => `
+        <div class="saved-item">
+          <div>
+            <strong>Week of ${item.weekStart}</strong><br />
+            <span style="color:var(--muted);font-size:13px;">Saved ${new Date(item.savedAt || item.createdAt).toLocaleString("en-ZA")}</span>
+          </div>
+          <div class="btns" style="margin:0;justify-content:flex-end;">
+            <button class="btn-secondary tiny-btn" onclick="loadSavedSchedule('${item.id}')">Open</button>
+            <button class="btn-danger tiny-btn" onclick="deleteSavedSchedule('${item.id}')">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function clearCurrentSchedule() {
+      if (!confirm("Clear the current generated shift?")) return;
+      currentSchedule = null;
+      saveToStorage();
+      renderSchedule();
+    }
+
+    function scheduleToText() {
+      if (!currentSchedule) return "";
+      let text = `*Weekly Shift Schedule*\nWeek starting: ${currentSchedule.weekStart}\n\n`;
+      currentSchedule.days.forEach(day => {
+        text += `*${day.day} - ${day.date}*\n`;
+        text += `${day.morningLabel}\n`;
+        text += day.morning.length ? day.morning.map(id => `• ${getStaffName(id)}`).join("\n") : "No staff assigned";
+        text += "\n";
+        if (day.afternoonLabel) {
+          text += `${day.afternoonLabel}\n`;
+          text += day.afternoon.length ? day.afternoon.map(id => `• ${getStaffName(id)}`).join("\n") : "No staff assigned";
+          text += "\n";
+        }
+        text += "\n";
+      });
+      return text;
+    }
+
+    function sendWhatsApp() {
+      const text = scheduleToText();
+      if (!text) {
+        alert("Generate a shift first.");
+        return;
+      }
+      const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(url, "_blank");
+    }
+
+    async function copyScheduleText() {
+      const text = scheduleToText();
+      if (!text) {
+        alert("Generate a shift first.");
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      alert("Shift copied. You can paste it into WhatsApp or anywhere else.");
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    init();
+  </script>
+</body>
+</html>
