@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shift Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
       --bg: #120f14;
@@ -46,16 +47,16 @@
 
     header p {
       margin: 0 auto;
-      max-width: 850px;
+      max-width: 900px;
       color: var(--muted);
       line-height: 1.6;
     }
 
     .app {
-      width: min(1400px, calc(100% - 28px));
+      width: min(1500px, calc(100% - 28px));
       margin: 20px auto 60px;
       display: grid;
-      grid-template-columns: 420px 1fr;
+      grid-template-columns: 440px 1fr;
       gap: 18px;
     }
 
@@ -104,7 +105,7 @@
     }
 
     textarea {
-      min-height: 80px;
+      min-height: 78px;
       resize: vertical;
     }
 
@@ -183,7 +184,7 @@
     .staff-list {
       display: grid;
       gap: 10px;
-      max-height: 360px;
+      max-height: 420px;
       overflow: auto;
       padding-right: 5px;
     }
@@ -289,6 +290,12 @@
       font-size: 14px;
     }
 
+    .person-pill.leave {
+      border-color: rgba(255, 107, 107, 0.45);
+      background: rgba(255, 107, 107, 0.12);
+      color: #ffdada;
+    }
+
     .remove-person {
       background: rgba(255, 107, 107, 0.15);
       color: #ffd6d6;
@@ -303,6 +310,18 @@
       grid-template-columns: 1fr auto;
       gap: 8px;
       margin-top: 10px;
+    }
+
+    .leave-box {
+      padding: 14px;
+      border-top: 1px solid var(--line);
+      background: rgba(255, 107, 107, 0.06);
+    }
+
+    .leave-title {
+      color: #ffb4b4;
+      font-weight: bold;
+      margin-bottom: 8px;
     }
 
     .empty {
@@ -330,7 +349,27 @@
       background: rgba(255, 255, 255, 0.06);
     }
 
-    @media (max-width: 1050px) {
+    .export-wrapper {
+      background: #171116;
+      color: #fff7f0;
+      padding: 24px;
+      border-radius: 18px;
+    }
+
+    .export-title {
+      text-align: center;
+      font-size: 28px;
+      margin: 0 0 6px;
+      color: #f3d08a;
+    }
+
+    .export-subtitle {
+      text-align: center;
+      color: #c9b8ad;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 1100px) {
       .app { grid-template-columns: 1fr; }
       .controls { grid-template-columns: repeat(2, 1fr); }
     }
@@ -347,7 +386,7 @@
 <body>
   <header>
     <h1>Massage Venue Shift Generator</h1>
-    <p>Add unlimited staff, set full-time or part-time status, choose days they cannot work, mark Sunday availability, then generate a balanced weekly shift schedule at random.</p>
+    <p>Add unlimited staff, set full-time or part-time status, manage unavailable days, custom alternating week rules, leave days, Sunday agreements, and export the final shift list as a PNG.</p>
   </header>
 
   <main class="app">
@@ -382,14 +421,27 @@
         <label>Days This Staff Member Cannot Work</label>
         <div class="checks" id="cannotWorkChecks"></div>
 
+        <label>Leave Days For This Week</label>
+        <div class="checks" id="leaveChecks"></div>
+
         <label>Sunday Agreement</label>
         <select id="sundayAllowed">
           <option value="yes">Can work Sundays</option>
           <option value="no">Does not work Sundays</option>
         </select>
 
+        <label>Custom Week A Availability</label>
+        <textarea id="weekARules" placeholder="Example: Monday 14:00-22:00, Tuesday unavailable, Friday 17:00-22:00"></textarea>
+
+        <label>Custom Week B Availability</label>
+        <textarea id="weekBRules" placeholder="Example: Monday 17:00-22:00, Wednesday 14:00-22:00"></textarea>
+
         <label>Notes / Special Agreement</label>
-        <textarea id="staffNotes" placeholder="Example: Cannot work Mondays due to agreement."></textarea>
+        <textarea id="staffNotes" placeholder="Example: Alternates Monday hours every second week."></textarea>
+
+        <div class="notice">
+          Custom rules are optional. Use simple wording like: <strong>Monday 17:00-22:00</strong>, <strong>Tuesday unavailable</strong>, or <strong>Friday 14:00-22:00</strong>.
+        </div>
 
         <div class="btns">
           <button onclick="saveStaff()">Save Staff Member</button>
@@ -415,8 +467,8 @@
           <div>
             <label>Week Pattern</label>
             <select id="weekPattern">
-              <option value="A">Week A: Full-time morning first</option>
-              <option value="B">Week B: Full-time afternoon first</option>
+              <option value="A">Week A</option>
+              <option value="B">Week B</option>
             </select>
           </div>
           <div>
@@ -430,12 +482,13 @@
         </div>
 
         <div class="notice">
-          Tip: The generator tries to balance morning and afternoon shifts, respect unavailable days, use Sunday-approved staff only on Sundays, and keep full-time staff rotating between morning and late shift week by week.
+          The generator balances morning and afternoon shifts, respects leave, unavailable days, Sunday agreements and Week A / Week B custom availability. Staff on leave still appear under the day as <strong>On Leave</strong>.
         </div>
 
         <div class="btns">
           <button onclick="generateSchedule()">Generate Random Shift</button>
           <button class="btn-secondary" onclick="saveSchedule()">Save Shift</button>
+          <button class="btn-secondary" onclick="downloadPNG()">Download PNG</button>
           <button class="btn-whatsapp" onclick="sendWhatsApp()">Send to WhatsApp</button>
           <button class="btn-secondary" onclick="copyScheduleText()">Copy Shift Text</button>
           <button class="btn-danger" onclick="clearCurrentSchedule()">Clear Current Shift</button>
@@ -443,7 +496,11 @@
 
         <hr style="border:0;border-top:1px solid var(--line);margin:22px 0;" />
 
-        <div id="scheduleGrid" class="schedule-grid"></div>
+        <div id="scheduleExportArea" class="export-wrapper">
+          <h2 class="export-title">Weekly Shift Schedule</h2>
+          <div class="export-subtitle" id="exportSubtitle">Generate a shift to begin</div>
+          <div id="scheduleGrid" class="schedule-grid"></div>
+        </div>
 
         <hr style="border:0;border-top:1px solid var(--line);margin:22px 0;" />
 
@@ -456,9 +513,9 @@
   <script>
     const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     const STORAGE_KEYS = {
-      staff: "massageShiftStaffV1",
-      current: "massageCurrentScheduleV1",
-      saved: "massageSavedSchedulesV1"
+      staff: "massageShiftStaffV2",
+      current: "massageCurrentScheduleV2",
+      saved: "massageSavedSchedulesV2"
     };
 
     let staff = JSON.parse(localStorage.getItem(STORAGE_KEYS.staff) || "[]");
@@ -466,15 +523,16 @@
     let savedSchedules = JSON.parse(localStorage.getItem(STORAGE_KEYS.saved) || "[]");
 
     function init() {
-      buildCannotWorkChecks();
+      buildDayChecks("cannotWorkChecks");
+      buildDayChecks("leaveChecks");
       setDefaultWeekStart();
       renderStaff();
       renderSchedule();
       renderSavedSchedules();
     }
 
-    function buildCannotWorkChecks() {
-      const box = document.getElementById("cannotWorkChecks");
+    function buildDayChecks(containerId) {
+      const box = document.getElementById(containerId);
       box.innerHTML = DAYS.map(day => `
         <label class="check">
           <input type="checkbox" value="${day}" /> ${day}
@@ -503,8 +561,8 @@
       localStorage.setItem(STORAGE_KEYS.saved, JSON.stringify(savedSchedules));
     }
 
-    function getCheckedUnavailableDays() {
-      return [...document.querySelectorAll("#cannotWorkChecks input:checked")].map(input => input.value);
+    function getCheckedDays(containerId) {
+      return [...document.querySelectorAll(`#${containerId} input:checked`)].map(input => input.value);
     }
 
     function saveStaff() {
@@ -520,8 +578,11 @@
         name,
         type: document.getElementById("staffType").value,
         preferredShift: document.getElementById("preferredShift").value,
-        cannotWork: getCheckedUnavailableDays(),
+        cannotWork: getCheckedDays("cannotWorkChecks"),
+        leaveDays: getCheckedDays("leaveChecks"),
         sundayAllowed: document.getElementById("sundayAllowed").value === "yes",
+        weekARules: document.getElementById("weekARules").value.trim(),
+        weekBRules: document.getElementById("weekBRules").value.trim(),
         notes: document.getElementById("staffNotes").value.trim()
       };
 
@@ -542,12 +603,17 @@
       document.getElementById("editingStaffId").value = person.id;
       document.getElementById("staffName").value = person.name;
       document.getElementById("staffType").value = person.type;
-      document.getElementById("preferredShift").value = person.preferredShift;
+      document.getElementById("preferredShift").value = person.preferredShift || "Rotate";
       document.getElementById("sundayAllowed").value = person.sundayAllowed ? "yes" : "no";
+      document.getElementById("weekARules").value = person.weekARules || "";
+      document.getElementById("weekBRules").value = person.weekBRules || "";
       document.getElementById("staffNotes").value = person.notes || "";
 
       document.querySelectorAll("#cannotWorkChecks input").forEach(input => {
-        input.checked = person.cannotWork.includes(input.value);
+        input.checked = (person.cannotWork || []).includes(input.value);
+      });
+      document.querySelectorAll("#leaveChecks input").forEach(input => {
+        input.checked = (person.leaveDays || []).includes(input.value);
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -565,8 +631,10 @@
       document.getElementById("staffType").value = "Full Time";
       document.getElementById("preferredShift").value = "Rotate";
       document.getElementById("sundayAllowed").value = "yes";
+      document.getElementById("weekARules").value = "";
+      document.getElementById("weekBRules").value = "";
       document.getElementById("staffNotes").value = "";
-      document.querySelectorAll("#cannotWorkChecks input").forEach(input => input.checked = false);
+      document.querySelectorAll("#cannotWorkChecks input, #leaveChecks input").forEach(input => input.checked = false);
     }
 
     function renderStaff() {
@@ -584,9 +652,12 @@
               <div>
                 <div class="staff-name">${escapeHtml(person.name)}</div>
                 <div class="staff-meta">
-                  ${person.type} • ${person.preferredShift}<br />
-                  Cannot work: ${person.cannotWork.length ? person.cannotWork.join(", ") : "None set"}<br />
+                  ${person.type} • ${person.preferredShift || "Rotate"}<br />
+                  Cannot work: ${(person.cannotWork || []).length ? person.cannotWork.join(", ") : "None set"}<br />
+                  Leave this week: ${(person.leaveDays || []).length ? person.leaveDays.join(", ") : "None"}<br />
                   Sunday: ${person.sundayAllowed ? "Available" : "Not available"}
+                  ${person.weekARules ? `<br />Week A: ${escapeHtml(person.weekARules)}` : ""}
+                  ${person.weekBRules ? `<br />Week B: ${escapeHtml(person.weekBRules)}` : ""}
                   ${person.notes ? `<br />Notes: ${escapeHtml(person.notes)}` : ""}
                 </div>
               </div>
@@ -603,9 +674,36 @@
       return [...array].sort(() => Math.random() - 0.5);
     }
 
-    function canWork(person, day) {
-      if (person.cannotWork.includes(day)) return false;
+    function parseCustomRule(person, weekPattern, day) {
+      const text = weekPattern === "A" ? person.weekARules || "" : person.weekBRules || "";
+      if (!text.trim()) return { status: "normal", time: null };
+
+      const sections = text.split(/,|\n|;/).map(x => x.trim()).filter(Boolean);
+      const matching = sections.find(section => section.toLowerCase().startsWith(day.toLowerCase()));
+      if (!matching) return { status: "normal", time: null };
+
+      if (/unavailable|off|cannot/i.test(matching)) {
+        return { status: "unavailable", time: null };
+      }
+
+      const timeMatch = matching.match(/(\d{1,2}:?\d{0,2})\s*(am|pm)?\s*(-|to)\s*(\d{1,2}:?\d{0,2})\s*(am|pm)?/i);
+      if (timeMatch) {
+        return { status: "custom", time: `${timeMatch[1]}${timeMatch[2] || ""}-${timeMatch[4]}${timeMatch[5] || ""}` };
+      }
+
+      return { status: "normal", time: null };
+    }
+
+    function isOnLeave(person, day) {
+      return (person.leaveDays || []).includes(day);
+    }
+
+    function canWork(person, day, weekPattern) {
+      if (isOnLeave(person, day)) return false;
+      if ((person.cannotWork || []).includes(day)) return false;
       if (day === "Sunday" && !person.sundayAllowed) return false;
+      const rule = parseCustomRule(person, weekPattern, day);
+      if (rule.status === "unavailable") return false;
       return true;
     }
 
@@ -613,6 +711,48 @@
       const date = new Date(startDateString + "T00:00:00");
       date.setDate(date.getDate() + dayIndex);
       return date.toLocaleDateString("en-ZA", { weekday: "long", day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function getShiftFit(person, day, shift, weekPattern) {
+      const rule = parseCustomRule(person, weekPattern, day);
+      if (rule.status !== "custom") return { fits: true, label: "" };
+
+      const normalized = rule.time.toLowerCase().replace(/\s/g, "");
+
+      if (day === "Sunday") {
+        return { fits: true, label: `Custom: ${rule.time}` };
+      }
+
+      if (shift === "Morning") {
+        const startsMorning = /9|09|10|11|12|13/.test(normalized.split("-")[0]);
+        return { fits: startsMorning, label: `Custom: ${rule.time}` };
+      }
+
+      if (shift === "Afternoon") {
+        const start = normalized.split("-")[0];
+        const startsLate = /14|2pm|15|3pm|16|4pm|17|5pm|18|6pm/.test(start);
+        return { fits: startsLate, label: `Custom: ${rule.time}` };
+      }
+
+      return { fits: true, label: `Custom: ${rule.time}` };
+    }
+
+    function chooseStaffForShift(available, day, shift, target, weekPattern, shiftCounts, alreadyAssigned = []) {
+      const chosen = [];
+      const usable = available
+        .filter(person => !alreadyAssigned.includes(person.id))
+        .map(person => ({
+          person,
+          fit: getShiftFit(person, day, shift, weekPattern)
+        }))
+        .filter(item => item.fit.fits)
+        .sort((a, b) => shiftCounts[a.person.id].Total - shiftCounts[b.person.id].Total);
+
+      usable.forEach(item => {
+        if (chosen.length < target) chosen.push({ id: item.person.id, customLabel: item.fit.label });
+      });
+
+      return chosen;
     }
 
     function generateSchedule() {
@@ -643,55 +783,44 @@
         const isSunday = day === "Sunday";
         const isWeekend = day === "Saturday" || day === "Sunday";
         const target = isWeekend ? weekendTarget : weekdayTarget;
-
-        const available = shuffle(staff.filter(person => canWork(person, day)));
-        const sortedAvailable = available.sort((a, b) => shiftCounts[a.id].Total - shiftCounts[b.id].Total);
+        const leave = staff.filter(person => isOnLeave(person, day)).map(person => person.id);
+        const available = shuffle(staff.filter(person => canWork(person, day, weekPattern)));
 
         let morning = [];
         let afternoon = [];
 
         if (isSunday) {
-          morning = sortedAvailable.slice(0, target).map(p => p.id);
+          morning = chooseStaffForShift(available, day, "Sunday", target, weekPattern, shiftCounts);
         } else {
-          const fullTime = sortedAvailable.filter(p => p.type === "Full Time");
-          const partTime = sortedAvailable.filter(p => p.type === "Part Time");
-          const ordered = [...fullTime, ...partTime];
+          const fullTimeMorningWeek = weekPattern === "A";
+          const fullTime = available.filter(p => p.type === "Full Time");
+          const partTime = available.filter(p => p.type === "Part Time");
 
-          ordered.forEach(person => {
-            const fullTimeMorningWeek = weekPattern === "A";
-            let preferred = person.preferredShift;
+          let morningPool = [];
+          let afternoonPool = [];
 
-            if (preferred === "Rotate" && person.type === "Full Time") {
-              preferred = fullTimeMorningWeek ? "Morning" : "Afternoon";
+          [...fullTime, ...partTime].forEach(person => {
+            let preference = person.preferredShift || "Rotate";
+            if (preference === "Rotate" && person.type === "Full Time") {
+              preference = fullTimeMorningWeek ? "Morning" : "Afternoon";
             }
-
-            const morningNeeds = morning.length < target;
-            const afternoonNeeds = afternoon.length < target;
-
-            if (preferred === "Morning" && morningNeeds) {
-              morning.push(person.id);
-            } else if (preferred === "Afternoon" && afternoonNeeds) {
-              afternoon.push(person.id);
-            } else if (morning.length <= afternoon.length && morningNeeds) {
-              morning.push(person.id);
-            } else if (afternoonNeeds) {
-              afternoon.push(person.id);
-            } else if (morningNeeds) {
-              morning.push(person.id);
-            }
+            if (preference === "Morning") morningPool.push(person);
+            else if (preference === "Afternoon") afternoonPool.push(person);
+            else if (morningPool.length <= afternoonPool.length) morningPool.push(person);
+            else afternoonPool.push(person);
           });
 
-          morning = morning.slice(0, target);
-          afternoon = afternoon.slice(0, target);
+          morning = chooseStaffForShift(shuffle([...morningPool, ...available]), day, "Morning", target, weekPattern, shiftCounts);
+          afternoon = chooseStaffForShift(shuffle([...afternoonPool, ...available]), day, "Afternoon", target, weekPattern, shiftCounts, morning.map(x => x.id));
         }
 
-        [...morning, ...afternoon].forEach(id => {
-          if (!shiftCounts[id]) return;
-          shiftCounts[id].Total += 1;
+        [...morning, ...afternoon].forEach(item => {
+          if (!shiftCounts[item.id]) return;
+          shiftCounts[item.id].Total += 1;
         });
-        morning.forEach(id => shiftCounts[id].Morning += 1);
-        afternoon.forEach(id => shiftCounts[id].Afternoon += 1);
-        if (isSunday) morning.forEach(id => shiftCounts[id].Sunday += 1);
+        morning.forEach(item => shiftCounts[item.id].Morning += 1);
+        afternoon.forEach(item => shiftCounts[item.id].Afternoon += 1);
+        if (isSunday) morning.forEach(item => shiftCounts[item.id].Sunday += 1);
 
         schedule.days.push({
           day,
@@ -699,7 +828,8 @@
           morningLabel: isSunday ? "Sunday Shift: 11:00 - 18:00" : "Morning Shift: 09:00 - 18:00",
           afternoonLabel: isSunday ? "" : "Afternoon Shift: 14:00 - 22:00",
           morning,
-          afternoon
+          afternoon,
+          leave
         });
       });
 
@@ -713,12 +843,21 @@
       return person ? person.name : "Unknown Staff";
     }
 
+    function getStaffObject(id) {
+      return staff.find(p => p.id === id);
+    }
+
     function renderSchedule() {
       const grid = document.getElementById("scheduleGrid");
+      const subtitle = document.getElementById("exportSubtitle");
+
       if (!currentSchedule) {
+        subtitle.textContent = "Generate a shift to begin";
         grid.innerHTML = `<div class="empty">No shift generated yet.</div>`;
         return;
       }
+
+      subtitle.textContent = `Week starting ${currentSchedule.weekStart} • ${currentSchedule.weekPattern === "A" ? "Week A" : "Week B"}`;
 
       grid.innerHTML = currentSchedule.days.map((day, dayIndex) => `
         <div class="day-card">
@@ -730,25 +869,30 @@
             ${renderShiftBox(dayIndex, "morning", day.morningLabel, day.morning)}
             ${day.afternoonLabel ? renderShiftBox(dayIndex, "afternoon", day.afternoonLabel, day.afternoon) : ""}
           </div>
+          ${renderLeaveBox(day, dayIndex)}
         </div>
       `).join("");
     }
 
-    function renderShiftBox(dayIndex, shiftKey, label, peopleIds) {
+    function renderShiftBox(dayIndex, shiftKey, label, people) {
       const options = staff.map(person => `<option value="${person.id}">${escapeHtml(person.name)}</option>`).join("");
       return `
         <div class="shift-box">
           <div class="shift-heading">
             <span>${label}</span>
-            <span>${peopleIds.length} staff</span>
+            <span>${people.length} staff</span>
           </div>
-          ${peopleIds.length ? peopleIds.map(id => `
-            <div class="person-pill">
-              <span>${escapeHtml(getStaffName(id))}</span>
-              <button class="remove-person" onclick="removeFromShift(${dayIndex}, '${shiftKey}', '${id}')">Remove</button>
-            </div>
-          `).join("") : `<div class="empty">No staff assigned.</div>`}
-          <div class="add-row">
+          ${people.length ? people.map(item => {
+            const id = typeof item === "string" ? item : item.id;
+            const customLabel = typeof item === "string" ? "" : item.customLabel;
+            return `
+              <div class="person-pill">
+                <span>${escapeHtml(getStaffName(id))}${customLabel ? ` — ${escapeHtml(customLabel)}` : ""}</span>
+                <button class="remove-person" onclick="removeFromShift(${dayIndex}, '${shiftKey}', '${id}')">Remove</button>
+              </div>
+            `;
+          }).join("") : `<div class="empty">No staff assigned.</div>`}
+          <div class="add-row no-export">
             <select id="add-${dayIndex}-${shiftKey}">
               <option value="">Add staff...</option>
               ${options}
@@ -759,18 +903,63 @@
       `;
     }
 
+    function renderLeaveBox(day, dayIndex) {
+      const leave = day.leave || [];
+      const options = staff.map(person => `<option value="${person.id}">${escapeHtml(person.name)}</option>`).join("");
+      return `
+        <div class="leave-box">
+          <div class="leave-title">On Leave</div>
+          ${leave.length ? leave.map(id => `
+            <div class="person-pill leave">
+              <span>${escapeHtml(getStaffName(id))} — On Leave</span>
+              <button class="remove-person no-export" onclick="removeFromLeave(${dayIndex}, '${id}')">Remove</button>
+            </div>
+          `).join("") : `<div class="empty">No staff on leave for this day.</div>`}
+          <div class="add-row no-export">
+            <select id="leave-${dayIndex}">
+              <option value="">Add staff to leave...</option>
+              ${options}
+            </select>
+            <button class="btn-secondary tiny-btn" onclick="addToLeave(${dayIndex})">Add Leave</button>
+          </div>
+        </div>
+      `;
+    }
+
     function addToShift(dayIndex, shiftKey) {
       const select = document.getElementById(`add-${dayIndex}-${shiftKey}`);
       const id = select.value;
       if (!id) return;
       const list = currentSchedule.days[dayIndex][shiftKey];
-      if (!list.includes(id)) list.push(id);
+      const existingIds = list.map(item => typeof item === "string" ? item : item.id);
+      if (!existingIds.includes(id)) list.push({ id, customLabel: "Manual Add" });
       saveToStorage();
       renderSchedule();
     }
 
     function removeFromShift(dayIndex, shiftKey, id) {
-      currentSchedule.days[dayIndex][shiftKey] = currentSchedule.days[dayIndex][shiftKey].filter(personId => personId !== id);
+      currentSchedule.days[dayIndex][shiftKey] = currentSchedule.days[dayIndex][shiftKey].filter(item => {
+        const itemId = typeof item === "string" ? item : item.id;
+        return itemId !== id;
+      });
+      saveToStorage();
+      renderSchedule();
+    }
+
+    function addToLeave(dayIndex) {
+      const select = document.getElementById(`leave-${dayIndex}`);
+      const id = select.value;
+      if (!id) return;
+      const day = currentSchedule.days[dayIndex];
+      if (!day.leave.includes(id)) day.leave.push(id);
+      day.morning = day.morning.filter(item => (typeof item === "string" ? item : item.id) !== id);
+      day.afternoon = day.afternoon.filter(item => (typeof item === "string" ? item : item.id) !== id);
+      saveToStorage();
+      renderSchedule();
+    }
+
+    function removeFromLeave(dayIndex, id) {
+      currentSchedule.days[dayIndex].leave = currentSchedule.days[dayIndex].leave.filter(personId => personId !== id);
       saveToStorage();
       renderSchedule();
     }
@@ -831,17 +1020,28 @@
       renderSchedule();
     }
 
+    function schedulePersonLine(item) {
+      const id = typeof item === "string" ? item : item.id;
+      const customLabel = typeof item === "string" ? "" : item.customLabel;
+      return `• ${getStaffName(id)}${customLabel ? ` — ${customLabel}` : ""}`;
+    }
+
     function scheduleToText() {
       if (!currentSchedule) return "";
-      let text = `*Weekly Shift Schedule*\nWeek starting: ${currentSchedule.weekStart}\n\n`;
+      let text = `*Weekly Shift Schedule*\nWeek starting: ${currentSchedule.weekStart}\n${currentSchedule.weekPattern === "A" ? "Week A" : "Week B"}\n\n`;
       currentSchedule.days.forEach(day => {
         text += `*${day.day} - ${day.date}*\n`;
         text += `${day.morningLabel}\n`;
-        text += day.morning.length ? day.morning.map(id => `• ${getStaffName(id)}`).join("\n") : "No staff assigned";
+        text += day.morning.length ? day.morning.map(schedulePersonLine).join("\n") : "No staff assigned";
         text += "\n";
         if (day.afternoonLabel) {
           text += `${day.afternoonLabel}\n`;
-          text += day.afternoon.length ? day.afternoon.map(id => `• ${getStaffName(id)}`).join("\n") : "No staff assigned";
+          text += day.afternoon.length ? day.afternoon.map(schedulePersonLine).join("\n") : "No staff assigned";
+          text += "\n";
+        }
+        if ((day.leave || []).length) {
+          text += `On Leave\n`;
+          text += day.leave.map(id => `• ${getStaffName(id)} — On Leave`).join("\n");
           text += "\n";
         }
         text += "\n";
@@ -869,12 +1069,40 @@
       alert("Shift copied. You can paste it into WhatsApp or anywhere else.");
     }
 
+    async function downloadPNG() {
+      if (!currentSchedule) {
+        alert("Generate a shift first.");
+        return;
+      }
+
+      const exportArea = document.getElementById("scheduleExportArea");
+      const hiddenItems = document.querySelectorAll(".no-export");
+      hiddenItems.forEach(item => item.style.display = "none");
+
+      try {
+        const canvas = await html2canvas(exportArea, {
+          backgroundColor: "#171116",
+          scale: 2,
+          useCORS: true
+        });
+        const link = document.createElement("a");
+        link.download = `shift-schedule-${currentSchedule.weekStart}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      } catch (error) {
+        alert("PNG download failed. Please try again.");
+        console.error(error);
+      } finally {
+        hiddenItems.forEach(item => item.style.display = "");
+      }
+    }
+
     function escapeHtml(text) {
       return String(text)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
+        .replace(/\"/g, "&quot;")
         .replace(/'/g, "&#039;");
     }
 
